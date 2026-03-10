@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hiphop 능력치 분석 검사</title>
+    <!-- Tailwind CSS CDN --><script src="https://cdn.tailwindcss.com"></script>
+    <!-- html2canvas 라이브러리 --><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- Google Fonts --><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif;
+            background-color: #111827; 
+            color: #F9FAFB; 
+            overflow: hidden; 
+            touch-action: none;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .scale-btn { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .scale-btn:active { transform: scale(0.96); }
+
+        .bento-item { transition: transform 0.2s, box-shadow 0.2s; }
+        .bento-item:active { transform: scale(0.98); }
+
+        canvas { max-width: 100%; }
+        button { touch-action: manipulation; }
+        
+        .word-keep-all { word-break: keep-all; overflow-wrap: break-word; } 
+
+        .progress-bar-inner {
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease;
+        }
+
+        /* Password Input Focus Style */
+        .pw-input:focus {
+            outline: none;
+            border-color: #6B7280;
+            box-shadow: 0 0 0 2px rgba(107, 114, 128, 0.2);
+        }
+    </style>
+</head>
+<body class="h-[100dvh] w-screen flex items-center justify-center bg-[#000000] overflow-hidden">
+
+    <div id="app" class="w-full max-w-[420px] h-full max-h-[100dvh] sm:h-[850px] sm:max-h-[95vh] bg-[#111827] relative sm:rounded-[2rem] overflow-hidden flex flex-col shadow-2xl border border-[#374151]">
+        <!-- Content -->
+    </div>
+
+    <script>
+        const APP_STATE = {
+            AUTH_LOCKED: 'AUTH_LOCKED', // 추가된 상태
+            SESSION_SELECT: 'SESSION_SELECT',
+            TEST_IN_PROGRESS: 'TEST_IN_PROGRESS',
+            RESULT_VIEW: 'RESULT_VIEW'
+        };
+
+        // 초기 상태를 AUTH_LOCKED로 설정
+        let currentState = APP_STATE.AUTH_LOCKED;
+        let currentSession = null;
+        let currentQuestionIndex = 0;
+        let currentAnswers = [];
+        
+        let characterImage = null;
+        let characterName = "플레이어 이름";
+        let catchphrase = "I'm the next goat in this game.";
+
+        const sessionData = {
+            'Trap': {
+                name: '트랩', engName: 'Trap',
+                theme: 'bg-[#EF4444] text-white border-[#B91C1C]',
+                activeColor: '#EF4444', lightColor: '#450a0a',
+                questions: [
+                    "808 베이스의 묵직한 타격감을 온몸으로 느낍니다.", "하이햇 롤(Roll)의 속도감을 정확하게 타며 랩을 뱉습니다.", "스웨그 넘치는 추임새(Ad-lib)를 적재적소에 배치합니다.", "트렌디한 멈블(Mumble) 스타일의 발음을 잘 활용합니다.", "명품, 돈, 성공에 관한 가사를 힙하게 써냅니다.", "오토튠을 섞었을 때 목소리의 매력이 극대화됩니다.", "박자를 살짝 밀어 타는 특유의 레이드백(Laid-back)이 좋습니다.", "클럽이나 공연장에서 분위기를 달구는 힘이 강합니다.", "화려한 체인과 패션으로 비주얼적 아우라를 뿜어냅니다.", "짧고 강렬한 벌스(Verse)로 곡의 텐션을 확 끌어올립니다.", "미니멀한 비트 위에서도 지루하지 않게 플로우를 짭니다.", "자신만의 독특한 시그니처 사운드를 가지고 있습니다.", "비트의 하이라이트에서 폭발적인 에너지를 뿜어냅니다.", "다양한 트랩 비트의 변주를 본능적으로 이해합니다.", "카메라 앞에서 자연스럽고 거친 제스처를 취합니다.", "가사 속에 재치 있는 브래깅(Bragging)이 가득합니다.", "반복되는 훅(Hook)을 중독성 있게 만드는 감각이 있습니다.", "유명 브랜드와의 협업이 어울리는 트렌디한 이미지입니다.", "음원 녹음 시 톤의 질감을 거칠게 잘 살립니다.", "무대 위에서 관중을 압도하는 카리스마가 있습니다.", "자신의 배경이나 자수성가 스토리를 가사에 잘 녹입니다.", "복잡한 비트 구조보다 직관적인 리듬을 선호합니다.", "다른 래퍼와의 피처링에서 존재감을 확실히 드러냅니다.", "음악의 비주얼적 요소(뮤비 등)에 대한 감각이 좋습니다.", "자신감 넘치는 태도가 가사와 일치합니다.", "새로운 트랩 장르의 흐름을 빠르게 캐치합니다.", "가사의 단어 선택이 간결하면서도 임팩트 있습니다.", "라이브 시 핸드 마이크를 자유자재로 다룹니다.", "긴장감 넘치는 비트 위에서 여유를 부릴 줄 압니다.", "팀 내에서 '분위기 메이커' 혹은 '게임 체인저' 역할을 합니다."
+                ],
+                axes: ['에너지', '트렌드', '스웨그', '중독성', '브래깅', '아우라'],
+                axisMap: [[0,7,12,19,29], [1,5,17,25,23], [2,8,14,24,28], [10,16,11,21,26], [4,15,20,22,27], [3,6,9,13,18]]
+            },
+            'BoomBap': {
+                name: '붐뱁', engName: 'Boom Bap',
+                theme: 'bg-[#F59E0B] text-white border-[#B45309]',
+                activeColor: '#F59E0B', lightColor: '#451a03',
+                questions: [
+                    "드럼 비트의 킥과 스네어 사이의 공간을 완벽히 이해합니다.", "딕션(발음)이 매우 정확해 가사 전달력이 뛰어납니다.", "라임(운율) 배치가 클래식하고 기본기에 충실합니다.", "사회적인 메시지나 깊이 있는 사유를 가사에 담습니다.", "비트 없이 랩을 해도 리듬감이 흐트러지지 않습니다.", "묵직하고 낮은 로우톤의 보이스가 매력적입니다.", "복잡한 다중 라임을 설계하는 능력이 탁월합니다.", "올드스쿨 힙합의 정신(Hip-hop Spirit)을 존중합니다.", "LP 사운드나 샘플링 비트 위에서 가장 빛납니다.", "호흡 배분이 완벽해 긴 벌스도 끊김 없이 소화합니다.", "가사의 서사(Storytelling) 구성 능력이 뛰어납니다.", "발성이 단단하여 마이크 없이도 소리가 뻗어나갑니다.", "자신만의 철학을 담은 펀치라인을 잘 만듭니다.", "비트의 질감을 분석하여 그에 맞는 발성을 선택합니다.", "전통적인 랩 스킬(더블링 등)을 정교하게 구사합니다.", "무대 위에서 화려한 기교보다 진정성으로 승부합니다.", "가사 암기력이 좋아 실수 없이 긴 벌스를 뱉습니다.", "힙합 역사와 아티스트들에 대한 이해도가 높습니다.", "라디오나 언더그라운드 공연에서 라이브가 안정적입니다.", "자신의 삶을 꾸밈없이 가사로 표현합니다.", "곡의 기승전결을 고려하여 플로우를 배치합니다.", "딕션의 강약 조절로 비트의 지루함을 깨뜨립니다.", "주변 멤버들과의 협업 시 곡의 중심을 잘 잡습니다.", "녹음실에서 한 번에 오케이를 받을 만큼 실력이 탄탄합니다.", "유행을 타지 않는 자신만의 클래식한 멋이 있습니다.", "청중의 고개를 끄덕이게 만드는 본능적인 그루브가 있습니다.", "비트 메이킹의 원리를 이해하고 작업에 참여합니다.", "가사 속 은유와 상징을 해석하는 재미를 줍니다.", "마이크 컨트롤이 능숙하여 사운드가 고르게 들립니다.", "진정한 리릭시스트(Lyricist)로서의 면모를 갖췄습니다."
+                ],
+                axes: ['딕션/전달', '라임/작사', '기본기', '메시지', '발성/호흡', '서사'],
+                axisMap: [[1,11,21,28,14], [2,6,12,27,29], [0,4,13,23,17], [3,7,17,19,24], [5,9,18,26,11], [10,15,20,22,25]]
+            },
+            'Drill': {
+                name: '드릴', engName: 'Drill',
+                theme: 'bg-[#6B7280] text-white border-[#374151]',
+                activeColor: '#6B7280', lightColor: '#1f2937',
+                questions: [
+                    "슬라이딩 베이스와 빠른 하이햇 위에서 중심을 잘 잡습니다.", "긴장감을 조성하는 공격적인 플로우를 선호합니다.", "거칠고 날카로운 보이스 톤을 자유자재로 씁니다.", "가사 속에 거리의 삶이나 투쟁의 에너지가 느껴집니다.", "특유의 끊어 치는 스타카토 랩에 능숙합니다.", "다크하고 무거운 비트 분위기를 장악합니다.", "무대 위에서 폭발적인 에너지를 내뿜습니다.", "UK 드릴이나 NY 드릴 등 세부 장르 특성을 잘 압니다.", "빠른 비트 속에서도 박자를 놓치지 않는 순발력이 좋습니다.", "자신만의 시그니처 사운드나 구호가 확실합니다.", "군무나 대규모 크루 무대에서 존재감이 강합니다.", "가사의 임팩트가 강해 듣는 이의 뇌리에 박힙니다.", "거친 환경에서도 살아남는 강인한 이미지를 가졌습니다.", "비트의 전개에 맞춰 랩의 세기를 유연하게 조절합니다.", "뮤직비디오에서 카리스마 넘치는 표정 연기를 합니다.", "자신의 정체성과 소속감을 가사에 강조합니다.", "비트의 변주가 심한 드릴 비트를 즐깁니다.", "강렬한 비주얼로 청중을 단숨에 몰입시킵니다.", "라이브 공연 시 에너지가 끝까지 유지됩니다.", "다른 장르와의 믹스(Drill + R&B 등)에도 유연합니다.", "자신을 위협하는 요소들에 대한 당당한 태도가 있습니다.", "복잡한 비트 위에서 여유롭게 리듬을 탑니다.", "현장의 열기를 주도하는 '대장' 같은 리더십이 있습니다.", "트렌디한 드릴 댄스나 제스처를 랩과 조화시킵니다.", "녹음 시 감정을 실어 랩의 생동감을 높입니다.", "자신만의 독창적인 플로우 디자인 능력이 있습니다.", "가사 전달 시 호흡의 소리까지 연출로 사용합니다.", "무대 장악력이 뛰어나 관객을 압도합니다.", "자신이 속한 지역이나 커뮤니티에 대한 자부심이 큽니다.", "드릴 음악의 정수를 보여주는 무대 매너를 갖췄습니다."
+                ],
+                axes: ['공격력', '리듬감', '무대장악', '정체성', '톤/발성', '에너지'],
+                axisMap: [[1,11,20,26,2], [0,8,16,21,4], [6,17,22,27,10], [3,12,15,28,29], [2,5,13,24,9], [7,14,18,19,23,25]]
+            },
+            'SingingRap': {
+                name: '싱잉랩', engName: 'Singing Rap',
+                theme: 'bg-[#A855F7] text-white border-[#7E22CE]',
+                activeColor: '#A855F7', lightColor: '#2e1065',
+                questions: [
+                    "멜로디컬한 라인을 만드는 작곡 감각이 뛰어납니다.", "부드럽고 감미로운 음색을 가졌습니다.", "랩과 노래 사이의 경계를 유연하게 넘나듭니다.", "감성적인 가사로 대중의 공감을 끌어냅니다.", "비트의 무드에 맞춰 목소리 톤을 예쁘게 잡습니다.", "가창력이 뒷받침되어 고음에서도 안정적입니다.", "자신만의 독보적인 멜로디 플로우를 보유하고 있습니다.", "사랑, 이별, 그리움 등 감성적인 주제를 잘 다룹니다.", "오토튠을 세련되게 활용하여 트렌디한 사운드를 만듭니다.", "코러스(Hook)를 중독성 있게 짜는 능력이 탁월합니다.", "편안한 분위기의 이지리스닝 곡에서 강점을 보입니다.", "가창 중에도 힙합 특유의 그루브를 잃지 않습니다.", "다양한 악기 구성의 비트와 목소리가 잘 어우러집니다.", "화보나 영상에서 몽환적이고 세련된 이미지를 줍니다.", "라이브 시 음정과 박자를 정확하게 지킵니다.", "자신의 감정을 가사에 섬세하게 표현합니다.", "다른 보컬 아티스트와의 협업에서 시너지가 좋습니다.", "여유로운 무대 매너로 팬들과 눈을 잘 맞춥니다.", "자신에게 가장 잘 어울리는 멜로디 라인을 압니다.", "음악적으로 대중성과 예술성을 동시에 잡습니다.", "감정을 실어 부를 때 목소리의 떨림까지 조절합니다.", "트렌디한 R&B 요소들을 랩에 잘 섞습니다.", "무대 위에서 부드러운 카리스마를 보여줍니다.", "가사의 메시지보다 음악적인 느낌(Vibe)을 중시합니다.", "팬들의 감성을 자극하는 포인트를 정확히 압니다.", "곡의 분위기를 주도하는 세련된 인트로를 만듭니다.", "자신의 삶을 한 편의 시처럼 아름답게 가사로 씁니다.", "마이크 컨트롤이 섬세하여 감정 전달이 잘 됩니다.", "음악 작업 시 프로듀서와 소통이 매우 원활합니다.", "싱잉 래퍼로서 독보적인 스타일을 구축하고 있습니다."
+                ],
+                axes: ['멜로디', '음색/톤', '감성/표현', '대중성', '가창력', '싱잉센스'],
+                axisMap: [[0,6,18,25,29], [1,4,13,21,2], [3,7,15,20,26], [9,10,19,24,16], [5,11,14,27,12], [8,17,22,23,28]]
+            }
+        };
+
+        const sessionIcons = {
+            'Trap': '💰', 'BoomBap': '📻', 'Drill': '⛓️', 'SingingRap': '💜'
+        };
+
+        const appElement = document.getElementById('app');
+
+        function renderApp() {
+            appElement.innerHTML = '';
+            
+            if (currentState === APP_STATE.AUTH_LOCKED) {
+                renderAuthLocked();
+            } else if (currentState === APP_STATE.SESSION_SELECT) {
+                renderSessionSelect();
+            } else if (currentState === APP_STATE.TEST_IN_PROGRESS) {
+                renderTestInProgress();
+            } else if (currentState === APP_STATE.RESULT_VIEW) {
+                renderResultView();
+                setTimeout(() => {
+                    const data = sessionData[currentSession];
+                    const stats = calculateStats(currentAnswers);
+                    drawRadarChart('radar-chart', stats, data.axes, data.activeColor, data.lightColor);
+                }, 50);
+            }
+        }
+
+        function renderAuthLocked() {
+            const content = `
+                <div class="h-full flex flex-col p-8 bg-[#111827] justify-center items-center">
+                    <div class="mb-10 text-center">
+                        <div class="inline-flex p-4 rounded-full bg-[#374151] mb-6 text-[#9CA3AF]">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        </div>
+                        <h1 class="text-3xl font-black text-[#F9FAFB] italic uppercase mb-2">Access Locked</h1>
+                        <p class="text-[#9CA3AF] word-keep-all">앱을 시작하려면 비밀번호를 입력하세요.</p>
+                    </div>
+
+                    <div class="w-full max-w-[280px]">
+                        <input type="password" id="pw-input" placeholder="••••••" 
+                            class="w-full bg-[#1F2937] border-2 border-[#374151] rounded-2xl py-4 px-6 text-center text-2xl tracking-[0.5em] text-[#F9FAFB] pw-input transition-all mb-4"
+                            onkeydown="if(event.key==='Enter') verifyPassword()">
+                        
+                        <div id="pw-error" class="text-[#EF4444] text-sm font-bold text-center mb-6 opacity-0 transition-opacity">
+                            잘못된 비밀번호입니다.
+                        </div>
+
+                        <button onclick="verifyPassword()" class="w-full py-4 rounded-2xl bg-[#F9FAFB] text-[#111827] font-extrabold text-lg scale-btn shadow-lg uppercase">
+                            검사 시작하기
+                        </button>
+                    </div>
+                </div>
+            `;
+            appElement.innerHTML = content;
+            document.getElementById('pw-input').focus();
+        }
+
+        function verifyPassword() {
+            const input = document.getElementById('pw-input');
+            const error = document.getElementById('pw-error');
+            
+            if (input.value === 'DF773') {
+                currentState = APP_STATE.SESSION_SELECT;
+                renderApp();
+            } else {
+                error.classList.remove('opacity-0');
+                input.classList.add('border-[#EF4444]');
+                input.value = '';
+                input.focus();
+                
+                // Shake effect (optional)
+                input.parentElement.classList.add('animate-shake');
+                setTimeout(() => {
+                    input.classList.remove('border-[#EF4444]');
+                }, 1000);
+            }
+        }
+
+        function renderSessionSelect() {
+            const content = `
+                <div class="h-full flex flex-col p-6 bg-[#111827]">
+                    <div class="flex-none mb-6">
+                        <div class="flex items-center mb-4">
+                            <span class="p-2 rounded-full bg-[#374151] text-[#9CA3AF]">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                            </span>
+                            <span class="ml-2 font-bold text-[#6B7280] text-sm tracking-wider uppercase italic">Hiphop Stat Analysis</span>
+                        </div>
+                        <h1 class="text-3xl font-extrabold text-[#F9FAFB] leading-tight word-keep-all">
+                            분석하고 싶은<br>장르를 선택하세요
+                        </h1>
+                    </div>
+
+                    <div class="flex-1 grid grid-cols-2 grid-rows-2 gap-4 min-h-0">
+                        <button onclick="startTest('Trap')" class="col-span-1 row-span-1 bento-item relative rounded-3xl bg-[#EF4444] text-white p-5 flex flex-col items-start justify-start group border-2 border-transparent">
+                             <div class="flex flex-col items-start z-10">
+                                <span class="block font-extrabold text-2xl">트랩</span>
+                                <span class="block text-sm font-semibold opacity-70 italic">Trap</span>
+                             </div>
+                             <div class="text-5xl absolute bottom-3 right-3 opacity-80 transform group-hover:scale-110 transition-transform duration-300">💰</div>
+                        </button>
+
+                        <button onclick="startTest('BoomBap')" class="col-span-1 row-span-1 bento-item relative rounded-3xl bg-[#F59E0B] text-white p-5 flex flex-col items-start justify-start group border-2 border-transparent">
+                             <div class="flex flex-col items-start z-10">
+                                <span class="block font-extrabold text-2xl">붐뱁</span>
+                                <span class="block text-sm font-semibold opacity-70 italic">Boom Bap</span>
+                             </div>
+                             <div class="text-5xl absolute bottom-3 right-3 opacity-80 transform group-hover:scale-110 transition-transform duration-300">📻</div>
+                        </button>
+
+                        <button onclick="startTest('Drill')" class="col-span-1 row-span-1 bento-item relative rounded-3xl bg-[#6B7280] text-white p-5 flex flex-col items-start justify-start group border-2 border-transparent">
+                             <div class="flex flex-col items-start z-10">
+                                <span class="block font-extrabold text-2xl">드릴</span>
+                                <span class="block text-sm font-semibold opacity-70 italic">Drill</span>
+                             </div>
+                             <div class="text-5xl absolute bottom-3 right-3 opacity-80 transform group-hover:scale-110 transition-transform duration-300">⛓️</div>
+                        </button>
+
+                        <button onclick="startTest('SingingRap')" class="col-span-1 row-span-1 bento-item relative rounded-3xl bg-[#A855F7] text-white p-5 flex flex-col items-start justify-start group border-2 border-transparent">
+                             <div class="flex flex-col items-start z-10">
+                                <span class="block font-extrabold text-2xl">싱잉랩</span>
+                                <span class="block text-sm font-semibold opacity-70 italic">Singing Rap</span>
+                             </div>
+                             <div class="text-5xl absolute bottom-3 right-3 opacity-80 transform group-hover:scale-110 transition-transform duration-300">💜</div>
+                        </button>
+                    </div>
+                </div>
+            `;
+            appElement.innerHTML = content;
+        }
+
+        function renderTestInProgress() {
+            const data = sessionData[currentSession];
+            const totalQ = data.questions.length;
+            const currentQText = data.questions[currentQuestionIndex];
+            const progress = ((currentQuestionIndex + 1) / totalQ) * 100;
+            const isFirstQuestion = currentQuestionIndex === 0;
+
+            const scales = [
+                { val: 1, label: '전혀 아님' },
+                { val: 2, label: '아님' },
+                { val: 3, label: '보통' },
+                { val: 4, label: '그렇다' },
+                { val: 5, label: '매우 그렇다' }
+            ];
+
+            const content = `
+                <div class="flex flex-col h-full bg-[#1F2937] relative">
+                    <div class="flex-none px-6 py-5 flex items-center justify-between bg-[#111827] z-10 border-b border-[#374151]">
+                        <button onclick="goBack()" ${isFirstQuestion ? 'disabled' : ''} class="p-2 -ml-2 rounded-full hover:bg-[#374151] text-[#9CA3AF] ${isFirstQuestion ? 'opacity-30 cursor-not-allowed' : ''}">
+                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+                        </button>
+                        <div class="flex flex-col items-center">
+                            <span class="font-bold text-lg text-[#F9FAFB] leading-none">${data.name} 스타일 검사</span>
+                            <span class="text-xs text-[#9CA3AF] font-medium mt-1">${currentQuestionIndex + 1} / ${totalQ}</span>
+                        </div>
+                        <button onclick="goHome()" class="p-2 -mr-2 rounded-full hover:bg-[#374151] text-[#9CA3AF]">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        </button>
+                    </div>
+
+                    <div class="flex-none w-full h-1 bg-[#111827]">
+                        <div class="h-full progress-bar-inner" style="width: ${progress}%; background-color: ${data.activeColor}; shadow: 0 0 10px ${data.activeColor}"></div>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto no-scrollbar p-6 pb-20 flex flex-col">
+                        <div class="flex-none bg-[#111827] rounded-[2rem] p-8 shadow-sm border border-[#374151] mb-6 min-h-[160px] flex flex-col justify-center items-center text-center">
+                            <span class="inline-block px-3 py-1 rounded-full ${data.theme} text-xs font-bold mb-3 uppercase italic">
+                                Question ${currentQuestionIndex + 1}
+                            </span>
+                            <p class="text-xl sm:text-2xl font-bold text-[#F9FAFB] leading-snug word-keep-all">
+                                "${currentQText}"
+                            </p>
+                        </div>
+
+                        <div class="flex-1 flex flex-col justify-center space-y-3">
+                            ${scales.map((item) => `
+                                <button onclick="recordAnswer(${item.val}, this)" 
+                                    data-active-bg="${data.activeColor}"
+                                    class="w-full py-3.5 px-6 rounded-2xl border-2 flex items-center justify-between transition-all duration-200 scale-btn group bg-[#111827] text-[#9CA3AF] border-[#374151]">
+                                    <span class="text-sm font-bold opacity-80 group-active:text-white">${item.label}</span>
+                                    <span class="text-lg font-black font-mono group-active:text-white">${item.val}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+            appElement.innerHTML = content;
+        }
+
+        function renderResultView() {
+            const data = sessionData[currentSession];
+            const stats = calculateStats(currentAnswers);
+            const themeColor = data.activeColor;
+            
+            const axisElements = data.axes.map((axisName, index) => {
+                const score = stats.scores[index];
+                const scorePercent = score.toFixed(0);
+                return `
+                    <div class="flex flex-col py-2">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-xs font-semibold text-[#9CA3AF]">${axisName}</span>
+                            <span class="text-xs font-extrabold" style="color: ${themeColor};">${scorePercent}</span>
+                        </div>
+                        <div class="h-2 w-full rounded-full bg-[#374151] overflow-hidden">
+                            <div class="h-full rounded-full" style="background-color: ${themeColor}; width: ${scorePercent}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            const content = `
+                <div class="h-full flex flex-col bg-[#111827] overflow-hidden">
+                    <div class="flex-none px-6 py-5 flex justify-between items-center bg-[#111827] border-b border-[#374151] z-10">
+                        <h1 class="text-xl font-extrabold text-[#F9FAFB] italic">HIPHOP STAT REPORT</h1>
+                        <button onclick="exportResultAsImage()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#374151] text-xs font-bold text-[#F9FAFB] hover:bg-[#4B5563] transition">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            이미지 저장
+                        </button>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto no-scrollbar bg-[#111827] relative">
+                        <div id="result-capture-area" class="px-6 py-6 pb-24 bg-[#111827] min-h-full">
+                            
+                            <div class="bg-[#1F2937] rounded-[2rem] p-5 shadow-sm border border-[#374151] mb-4 flex items-center gap-4">
+                                <div class="relative w-24 h-24 flex-shrink-0 cursor-pointer group" onclick="triggerFileInput()">
+                                    <input type="file" id="image-upload" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
+                                    <div id="char-image-display" class="w-full h-full rounded-full overflow-hidden border-2 border-[#374151] bg-[#111827] flex items-center justify-center text-3xl">
+                                        ${characterImage 
+                                            ? `<img src="${characterImage}" class="w-full h-full object-cover">` 
+                                            : `${sessionIcons[currentSession]}`}
+                                    </div>
+                                    <div class="absolute inset-0 rounded-full bg-[#000000] bg-opacity-0 group-hover:bg-opacity-40 flex items-center justify-center transition duration-300">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-white opacity-0 group-hover:opacity-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5l-3.5 3.5 6 6 3.5-3.5z"/><path d="M19 14l-6 6"/><path d="M8 8H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>
+                                    </div>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="flex flex-col mb-1">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-xl font-extrabold text-[#F9FAFB]" id="char-name-display" contenteditable="true" onblur="characterName = this.innerText">${characterName}</span>
+                                            <span class="inline-block px-3 py-0.5 rounded-full text-xs font-bold align-middle leading-tight italic" style="color: #fff; background-color: ${themeColor};">${data.name}</span>
+                                        </div>
+                                    </div>
+                                    <p class="text-sm text-[#9CA3AF] italic word-keep-all" id="char-catchphrase-display" contenteditable="true" onblur="catchphrase = this.innerText">"${catchphrase}"</p>
+                                </div>
+                            </div>
+
+                            <div class="bg-[#1F2937] rounded-[2rem] p-5 shadow-sm border border-[#374151] mb-4">
+                                <h2 class="text-lg font-extrabold text-[#F9FAFB] mb-4 border-b pb-2 border-[#374151] italic">STYLE BALANCE ANALYSIS</h2>
+                                <canvas id="radar-chart" width="320" height="320" class="mx-auto"></canvas>
+                            </div>
+
+                            <div class="bg-[#1F2937] rounded-[2rem] p-5 shadow-sm border border-[#374151]">
+                                <h2 class="text-lg font-extrabold text-[#F9FAFB] mb-2 border-b pb-2 border-[#374151] italic">DETAIL SCORE</h2>
+                                ${axisElements}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex-none p-4 bg-[#111827] border-t border-[#374151] absolute bottom-0 w-full">
+                         <button onclick="goHome()" class="w-full py-3 rounded-2xl bg-[#F9FAFB] text-[#111827] font-extrabold text-lg scale-btn shadow-lg uppercase">
+                            다른 장르 테스트하기
+                        </button>
+                    </div>
+                </div>
+            `;
+            appElement.innerHTML = content;
+        }
+
+        function startTest(sessionKey) {
+            currentSession = sessionKey;
+            currentState = APP_STATE.TEST_IN_PROGRESS;
+            currentQuestionIndex = 0; 
+            currentAnswers = []; 
+            characterImage = null;
+            characterName = "플레이어 이름";
+            catchphrase = "I'm the next goat in this game.";
+            renderApp();
+        }
+        
+        function goBack() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                renderApp();
+            } else {
+                goHome();
+            }
+        }
+        
+        function goHome() {
+            currentState = APP_STATE.SESSION_SELECT;
+            currentSession = null;
+            currentQuestionIndex = 0;
+            currentAnswers = [];
+            renderApp();
+        }
+
+        function recordAnswer(score, element) {
+            const activeColor = element.getAttribute('data-active-bg');
+            element.style.backgroundColor = activeColor;
+            element.style.borderColor = activeColor;
+            element.style.color = 'white';
+            element.querySelectorAll('span').forEach(s => s.style.color = 'white');
+
+            currentAnswers[currentQuestionIndex] = score;
+            
+            setTimeout(() => {
+                if (currentQuestionIndex < sessionData[currentSession].questions.length - 1) {
+                    currentQuestionIndex++;
+                    renderApp();
+                } else {
+                    currentState = APP_STATE.RESULT_VIEW;
+                    renderApp();
+                }
+            }, 150);
+        }
+
+        function calculateStats(answers) {
+            const data = sessionData[currentSession];
+            const stats = [];
+            data.axisMap.forEach((qIndices) => {
+                let axisSum = 0;
+                let axisCount = 0;
+                qIndices.forEach(qIndex => {
+                    const answer = answers[qIndex];
+                    if (answer !== undefined) {
+                        axisSum += answer;
+                        axisCount++;
+                    }
+                });
+                const axisAverage = axisCount > 0 ? axisSum / axisCount : 0;
+                stats.push((axisAverage / 5) * 100);
+            });
+            return { scores: stats };
+        }
+
+        function drawRadarChart(canvasId, stats, axes, themeColor, lightColor) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const numAxes = axes.length;
+            const angle = (Math.PI * 2) / numAxes;
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const maxRadius = (Math.min(canvas.width, canvas.height) / 2) * 0.65;
+            const scores = stats.scores;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Grid
+            ctx.strokeStyle = '#4B5563';
+            ctx.lineWidth = 1;
+            for (let i = 1; i <= 5; i++) {
+                ctx.beginPath();
+                const radius = (maxRadius / 5) * i;
+                for (let j = 0; j < numAxes; j++) {
+                    const x = centerX + radius * Math.cos(j * angle - Math.PI / 2);
+                    const y = centerY + radius * Math.sin(j * angle - Math.PI / 2);
+                    if (j === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+                ctx.stroke();
+            }
+
+            // Axes & Labels
+            axes.forEach((axis, i) => {
+                const x = centerX + maxRadius * Math.cos(i * angle - Math.PI / 2);
+                const y = centerY + maxRadius * Math.sin(i * angle - Math.PI / 2);
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(x, y);
+                ctx.stroke();
+
+                ctx.font = 'bold 12px Noto Sans KR';
+                ctx.fillStyle = '#9CA3AF';
+                ctx.textAlign = 'center';
+                const labelX = centerX + (maxRadius + 25) * Math.cos(i * angle - Math.PI / 2);
+                const labelY = centerY + (maxRadius + 25) * Math.sin(i * angle - Math.PI / 2);
+                ctx.fillText(axis, labelX, labelY + 5);
+            });
+
+            // Data Area
+            ctx.beginPath();
+            ctx.fillStyle = themeColor + '66'; // Opacity
+            ctx.strokeStyle = themeColor;
+            ctx.lineWidth = 3;
+            scores.forEach((score, i) => {
+                const radius = (maxRadius * score) / 100;
+                const x = centerX + radius * Math.cos(i * angle - Math.PI / 2);
+                const y = centerY + radius * Math.sin(i * angle - Math.PI / 2);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        function triggerFileInput() {
+            document.getElementById('image-upload').click();
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    characterImage = e.target.result;
+                    document.getElementById('char-image-display').innerHTML = `<img src="${characterImage}" class="w-full h-full object-cover">`;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function exportResultAsImage() {
+            const element = document.getElementById('result-capture-area');
+            html2canvas(element, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#111827'
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `Hiphop_Stat_${characterName}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        }
+
+        window.onload = renderApp;
+    </script>
+</body>
+</html>
